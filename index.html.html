@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebGIS Implementing Partner</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/shpjs/4.0.4/shp.min.js"></script>
+<style>
+:root{--ink:#0e2a26;--ink2:#17413a;--bg:#f2f5f3;--card:#fff;--line:#d9e2de;--tx:#12302b;--mut:#6b827b;--ac:#f0a202;--ok:#1f9d7a}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:13px/1.45 "Avenir Next","Segoe UI",system-ui,sans-serif;color:var(--tx);display:flex;overflow:hidden}
+#side{width:340px;max-width:92vw;background:var(--bg);display:flex;flex-direction:column;z-index:1000;box-shadow:2px 0 16px #0003;transition:margin .25s}
+#side.hide{margin-left:-340px}
+header{background:var(--ink);color:#fff;padding:16px 16px 14px;border-bottom:4px solid var(--ac)}
+header h1{margin:0;font-size:19px;letter-spacing:-.2px}header p{margin:3px 0 0;color:#9fc3b9;font-size:12px}
+.scroll{flex:1;overflow:auto;padding:12px}
+h3{font-size:12px;margin:14px 0 6px;color:var(--ink2)}h3:first-child{margin-top:0}
+.row{display:flex;gap:6px;align-items:center;margin:5px 0}.row>*{flex:1;min-width:0}.row>label{flex:0 0 76px;color:var(--mut)}
+button,select,input[type=text],input[type=search]{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 9px;cursor:pointer}
+button:hover{border-color:var(--ink2)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+button.p{background:var(--ink2);color:#fff;border-color:var(--ink2)}button.a{background:var(--ac);border-color:var(--ac);font-weight:600}
+select,input[type=search]{width:100%;border:1px solid var(--line);border-radius:7px;padding:5px 7px;background:#fff}
+input[type=color]{width:100%;height:26px;padding:0;border:1px solid var(--line);border-radius:6px;background:#fff}
+input[type=range]{width:100%;accent-color:var(--ink2)}
+.card{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--ink2);border-radius:8px;margin:7px 0;overflow:hidden}
+.card.off{opacity:.55}.card.ip{border-left-color:var(--ac)}
+.ch{display:flex;align-items:center;gap:7px;padding:8px 9px}.nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sw{width:14px;height:14px;border-radius:4px;border:1px solid #0004;flex:none}
+.tag{font-size:10px;background:var(--ac);border-radius:9px;padding:1px 7px;font-weight:700}
+.pn{padding:4px 11px 11px;border-top:1px dashed var(--line);background:#fafcfb}
+.acts{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px}.acts button{flex:1;padding:5px 4px;font-size:12px}
+.cats{max-height:150px;overflow:auto;border:1px solid var(--line);border-radius:7px;padding:4px;margin-top:5px}
+.cats .row{margin:2px 0}.cats input[type=color]{flex:0 0 38px;height:20px}.cats span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{color:var(--mut);text-align:center;padding:18px;border:2px dashed var(--line);border-radius:8px}
+#map{flex:1;position:relative;background:#cfe0e8}
+#tog{position:absolute;top:12px;left:12px;z-index:900;box-shadow:0 2px 8px #0003}
+#coord{position:absolute;bottom:6px;right:10px;z-index:900;background:#fffd;border-radius:6px;padding:2px 8px;font-size:11px}
+.legend{background:#fffe;border-radius:8px;padding:8px 11px;max-height:42vh;overflow:auto;box-shadow:0 2px 10px #0003;font-size:12px}
+.legend b{display:block;margin:5px 0 2px}.legend b:first-child{margin-top:0}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px;border:1px solid #0003}
+.lbl{background:none;border:0;box-shadow:none;padding:0;font-weight:700;white-space:nowrap}.lbl:before{display:none}
+.lbl span{text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000}
+.nolbl .lbl{display:none}
+.pop td{padding:2px 8px 2px 0;vertical-align:top}.pop td:first-child{color:#6b827b}.pop{max-height:220px;overflow:auto}
+#modal{position:fixed;inset:0;background:#0008;z-index:3000;display:none;align-items:center;justify-content:center}
+#modal.on{display:flex}#mb{background:#fff;border-radius:12px;width:min(920px,94vw);max-height:84vh;display:flex;flex-direction:column;overflow:hidden}
+#mb .top{display:flex;gap:10px;align-items:center;padding:12px 14px;background:var(--ink);color:#fff}#mb .top b{flex:1}
+#mb .top input{max-width:240px}#mw{overflow:auto}
+table.t{border-collapse:collapse;width:100%}.t th{position:sticky;top:0;background:#e8efec;text-align:left}.t th,.t td{padding:5px 10px;border-bottom:1px solid var(--line);white-space:nowrap}.t tbody tr{cursor:pointer}.t tbody tr:hover{background:#fff4d6}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:9px;z-index:4000;display:none;box-shadow:0 4px 16px #0006}
+#drop{position:absolute;inset:0;z-index:950;background:#0e2a26aa;color:#fff;display:none;align-items:center;justify-content:center;font-size:20px;pointer-events:none}
+@media(max-width:700px){#side{position:absolute;height:100%}}
+</style>
+</head>
+<body>
+<aside id="side">
+<header><h1>WebGIS Implementing Partner</h1><p>Sebaran area kerja mitra pelaksana di Indonesia</p></header>
+<div class="scroll">
+<h3>Tambah data</h3>
+<div class="row"><button class="a" id="addIp">+ Polygon IP</button><button class="p" id="addOt">+ Layer lain</button></div>
+<div class="row"><button id="addUrl">Dari URL GeoJSON</button></div>
+<div style="color:var(--mut);font-size:11.5px">Format: GeoJSON, atau Shapefile dalam .zip (CRS otomatis ke WGS84). Bisa juga seret file ke peta.</div>
+<h3>Basemap</h3>
+<div class="row"><select id="bm"></select></div>
+<div class="row"><label>Label mulai zoom</label><input type="range" id="lz" min="3" max="12" value="5"></div>
+<h3>Layer (paling atas = tampil paling depan)</h3>
+<div id="layers"></div>
+<h3>Penyimpanan lokal</h3>
+<div style="color:var(--mut);font-size:11.5px;margin-bottom:6px">Semua layer dan pengaturan simbologi disimpan otomatis di browser laptop ini (IndexedDB). Tidak ada data yang dikirim ke server.</div>
+<div class="row"><button id="exp">Ekspor proyek</button><button id="imp">Impor proyek</button><button id="rst">Reset</button></div>
+</div>
+</aside>
+<main id="map"><button id="tog" title="Tampilkan/sembunyikan panel">☰</button><div id="coord"></div><div id="drop">Lepas file untuk menambahkan layer</div></main>
+<div id="modal"><div id="mb"><div class="top"><b id="mt"></b><input type="search" id="ms" placeholder="Cari di tabel…"><button id="mc">Tutup</button></div><div id="mw"></div></div></div>
+<div id="toast"></div>
+<input type="file" id="fi" multiple accept=".json,.geojson,.zip" hidden>
+<input type="file" id="fp" accept=".json" hidden>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const PAL=['#1f9d7a','#f0a202','#7c5cd6','#e4572e','#2f80ed','#8bc34a','#d6336c','#00a5b5'];
+const BM={voy:['Peta jalan (Carto Voyager)','https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'],osm:['OpenStreetMap','https://tile.openstreetmap.org/{z}/{x}/{y}.png'],dark:['Gelap (Carto Dark)','https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'],sat:['Citra satelit (Esri)','https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],topo:['Topografi (OpenTopoMap)','https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png']};
+const PROV='https://raw.githubusercontent.com/superpikar/indonesia-geojson/master/indonesia-province-simple.json';
+const map=L.map('map',{zoomControl:false}).setView([-2.5,118],5);
+L.control.zoom({position:'topright'}).addTo(map);L.control.scale({imperial:false,position:'bottomleft'}).addTo(map);
+let base='voy',baseLyr,layers=[],uid=0,saveT;
+function setBase(k){base=k;baseLyr&&map.removeLayer(baseLyr);baseLyr=L.tileLayer(BM[k][1],{maxZoom:18,attribution:'© OSM · Carto · Esri'}).addTo(map);baseLyr.bringToBack();$('#bm').value=k;save()}
+$('#bm').innerHTML=Object.entries(BM).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+$('#bm').onchange=e=>setBase(e.target.value);
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3500)}
+/* ---------- penyimpanan lokal (IndexedDB) ---------- */
+const db=new Promise(r=>{const q=indexedDB.open('webgis-ip',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});
+const idbSet=async(k,v)=>{const d=await db;d&&d.transaction('s','readwrite').objectStore('s').put(v,k)};
+const idbGet=async k=>{const d=await db;return d?new Promise(r=>{const q=d.transaction('s').objectStore('s').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r()}):null};
+const snap=()=>({v:1,base,view:[map.getCenter().lat,map.getCenter().lng,map.getZoom()],lz:+$('#lz').value,layers:layers.map(({lf,...r})=>({...r,open:false}))});
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>idbSet('p',snap()),400)}
+map.on('moveend',save);
+/* ---------- data & simbologi ---------- */
+const fields=l=>{const s=new Set();l.data.features.forEach(f=>Object.keys(f.properties||{}).forEach(k=>s.add(k)));return[...s]};
+const guess=l=>{const f=fields(l);return['Propinsi','PROVINSI','Provinsi','NAMOBJ','NAME_1','nama','NAMA','name','Name','mitra'].find(k=>f.includes(k))||f[0]||''};
+const h2x=(h,s,l)=>{s/=100;l/=100;const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)};
+function genCats(l){const s=l.style,v=[...new Set(l.data.features.map(f=>String(f.properties?.[s.field]??'')))].slice(0,80),old=s.cats;s.cats={};v.forEach((x,i)=>s.cats[x]=old[x]||h2x(i*137.5%360,65,48))}
+function fstyle(l,f){const s=l.style;let c=s.fill;if(s.mode==='cat')c=s.cats[String(f.properties?.[s.field]??'')]||'#94a3b8';return{color:s.line,weight:s.w,fillColor:c,fillOpacity:s.op,opacity:1}}
+function labels(l){if(!l.lf)return;const b=l.label;l.lf.eachLayer(ly=>{ly.unbindTooltip();const v=ly.feature?.properties?.[b.field];if(b.on&&v!=null&&v!=='')ly.bindTooltip(`<span style="font-size:${b.size}px;color:${b.color}">${esc(v)}</span>`,{permanent:true,direction:'center',className:'lbl'})})}
+function build(l){l.lf&&map.removeLayer(l.lf);l.lf=L.geoJSON(l.data,{style:f=>fstyle(l,f),pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:6}),onEachFeature:(f,ly)=>ly.bindPopup(`<div class="pop"><table>${Object.entries(f.properties||{}).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table></div>`)});l.visible&&l.lf.addTo(map);labels(l);order()}
+function order(){[...layers].reverse().forEach(l=>l.visible&&l.lf&&l.lf.bringToFront())}
+function addLayer(name,data,role='other',extra={}){
+ if(data.type!=='FeatureCollection')data=data.type==='Feature'?{type:'FeatureCollection',features:[data]}:{type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:data}]};
+ const i=uid++,l={id:uid,name,role,data,visible:true,open:false,style:{mode:'single',fill:PAL[i%PAL.length],line:'#0e2a26',op:.45,w:1.5,field:'',cats:{}},label:{on:false,field:'',size:11,color:'#ffffff'},...extra};
+ if(!l.label.field)l.label.field=guess(l);if(!l.style.field)l.style.field=guess(l);
+ layers.unshift(l);build(l);return l}
+const byId=id=>layers.find(l=>l.id==id);
+function zoomTo(l){try{const b=l.lf.getBounds();b.isValid()&&map.fitBounds(b,{padding:[40,40]})}catch(e){}}
+/* ---------- panel layer ---------- */
+function panel(l){const s=l.style,b=l.label,F=fields(l),opt=(sel)=>F.map(f=>`<option ${f===sel?'selected':''}>${esc(f)}</option>`).join('');
+ return`<div class="pn">
+ <div class="row"><label>Tipe</label><select data-k="role" data-r><option value="ip" ${l.role=='ip'?'selected':''}>Implementing Partner</option><option value="other" ${l.role!='ip'?'selected':''}>Layer pendukung</option></select></div>
+ <div class="row"><label>Simbologi</label><select data-k="style.mode" data-r><option value="single" ${s.mode=='single'?'selected':''}>Warna tunggal</option><option value="cat" ${s.mode=='cat'?'selected':''}>Berdasarkan atribut</option></select></div>
+ ${s.mode=='single'?`<div class="row"><label>Isi</label><input type="color" data-k="style.fill" value="${s.fill}"></div>`:`<div class="row"><label>Atribut</label><select data-k="style.field" data-r>${opt(s.field)}</select></div><div class="cats">${Object.entries(s.cats).map(([v,c])=>`<div class="row"><input type="color" data-cat="${esc(v)}" value="${c}"><span title="${esc(v)}">${esc(v)||'(kosong)'}</span></div>`).join('')}</div><div class="acts"><button data-a="gen">Acak ulang warna</button></div>`}
+ <div class="row"><label>Garis</label><input type="color" data-k="style.line" value="${s.line}"></div>
+ <div class="row"><label>Transparansi isi</label><input type="range" min="0" max="1" step=".05" data-k="style.op" value="${s.op}"></div>
+ <div class="row"><label>Tebal garis</label><input type="range" min="0" max="6" step=".5" data-k="style.w" value="${s.w}"></div>
+ <h3 style="margin-top:10px"><label><input type="checkbox" data-k="label.on" data-r ${b.on?'checked':''}> Tampilkan label dari atribut</label></h3>
+ ${b.on?`<div class="row"><label>Kolom</label><select data-k="label.field">${opt(b.field)}</select></div><div class="row"><label>Ukuran</label><input type="range" min="8" max="26" data-k="label.size" value="${b.size}"></div><div class="row"><label>Warna</label><input type="color" data-k="label.color" value="${b.color}"></div>`:''}
+ <div class="acts"><button data-a="tbl">Tabel</button><button data-a="zoom">Zoom</button><button data-a="up">▲</button><button data-a="dn">▼</button><button data-a="dl">GeoJSON</button><button data-a="del">Hapus</button></div></div>`}
+function render(){
+ $('#layers').innerHTML=layers.length?layers.map(l=>`<div class="card ${l.role=='ip'?'ip':''} ${l.visible?'':'off'}" data-id="${l.id}"><div class="ch"><input type="checkbox" data-k="visible" ${l.visible?'checked':''} title="Tampilkan"><span class="sw" style="background:${l.style.mode=='cat'?'conic-gradient('+Object.values(l.style.cats).slice(0,6).join(',')+')':l.style.fill}"></span><span class="nm" title="${esc(l.name)}">${esc(l.name)}</span>${l.role=='ip'?'<span class="tag">IP</span>':''}<button data-a="open">${l.open?'▾':'⚙'}</button></div>${l.open?panel(l):''}</div>`).join(''):'<div class="empty">Belum ada layer. Tambahkan polygon IP atau layer pendukung.</div>';
+ legend();save()}
+const lg=L.control({position:'bottomright'});lg.onAdd=()=>{const d=L.DomUtil.create('div','legend');return d};lg.addTo(map);
+function legend(){const ls=layers.filter(l=>l.visible&&l.style.mode=='cat');const d=lg.getContainer();d.style.display=ls.length?'block':'none';d.innerHTML=ls.map(l=>`<b>${esc(l.name)} · ${esc(l.style.field)}</b>`+Object.entries(l.style.cats).slice(0,14).map(([v,c])=>`<div><i style="background:${c}"></i>${esc(v)||'(kosong)'}</div>`).join('')+(Object.keys(l.style.cats).length>14?'<div>…</div>':'')).join('')}
+const L$=$('#layers');
+L$.addEventListener('input',e=>{const t=e.target,c=t.closest('.card');if(!c)return;const l=byId(c.dataset.id);
+ if(t.dataset.cat!==undefined){l.style.cats[t.dataset.cat]=t.value;l.lf.setStyle(f=>fstyle(l,f));legend();save();return}
+ const k=t.dataset.k;if(!k)return;const v=t.type=='checkbox'?t.checked:t.type=='range'?+t.value:t.value,p=k.split('.');
+ if(p.length==1)l[p[0]]=v;else l[p[0]][p[1]]=v;
+ if(k=='visible'){l.visible?l.lf.addTo(map):map.removeLayer(l.lf);order();c.classList.toggle('off',!v);legend();save();return}
+ if(k=='style.field')genCats(l);if(k=='style.mode'&&v=='cat'&&!Object.keys(l.style.cats).length)genCats(l);
+ if(k.startsWith('label')){labels(l)}else if(k!='role'){l.lf.setStyle(f=>fstyle(l,f))}
+ t.dataset.r!==undefined?render():(legend(),save())});
+L$.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const l=byId(t.closest('.card').dataset.id),a=t.dataset.a,i=layers.indexOf(l);
+ if(a=='open')l.open=!l.open;
+ if(a=='zoom')return zoomTo(l);if(a=='tbl')return table(l);
+ if(a=='gen'){l.style.cats={};genCats(l);l.lf.setStyle(f=>fstyle(l,f))}
+ if(a=='up'&&i>0){[layers[i-1],layers[i]]=[layers[i],layers[i-1]];order()}
+ if(a=='dn'&&i<layers.length-1){[layers[i+1],layers[i]]=[layers[i],layers[i+1]];order()}
+ if(a=='dl')return dl(l.name+'.geojson',JSON.stringify(l.data));
+ if(a=='del'){if(!confirm('Hapus layer "'+l.name+'"?'))return;map.removeLayer(l.lf);layers.splice(i,1)}
+ render()});
+/* ---------- tabel atribut ---------- */
+function table(l){const F=fields(l),R=l.data.features;$('#mt').textContent=`${l.name} — ${R.length} fitur`;
+ $('#mw').innerHTML=`<table class="t"><thead><tr>${F.map(f=>`<th>${esc(f)}</th>`).join('')}</tr></thead><tbody>${R.slice(0,1500).map((f,i)=>`<tr data-i="${i}">${F.map(k=>`<td>${esc(f.properties?.[k])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+ $('#ms').value='';$('#modal').classList.add('on');$('#modal')._l=l}
+$('#ms').oninput=e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('#mw tbody tr').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'':'none')};
+$('#mw').onclick=e=>{const r=e.target.closest('tr[data-i]');if(!r)return;const l=$('#modal')._l,ly=l.lf.getLayers()[+r.dataset.i];$('#modal').classList.remove('on');if(!ly)return;ly.getBounds?map.fitBounds(ly.getBounds(),{maxZoom:12,padding:[60,60]}):map.setView(ly.getLatLng(),12);ly.openPopup&&ly.openPopup()};
+$('#mc').onclick=()=>$('#modal').classList.remove('on');$('#modal').onclick=e=>e.target.id=='modal'&&e.target.classList.remove('on');
+/* ---------- impor data ---------- */
+let role='other';
+async function files(fl,r){for(const f of fl){try{const n=f.name.replace(/\.(zip|geojson|json)$/i,'');let g;
+ if(/\.zip$/i.test(f.name))g=await shp(await f.arrayBuffer());else g=JSON.parse(await f.text());
+ for(const x of [].concat(g)){const l=addLayer(x.fileName||n,x,r);zoomTo(l)}toast('Layer ditambahkan: '+n)}catch(err){toast('Gagal membaca '+f.name+': '+err.message)}}render()}
+$('#addIp').onclick=()=>{role='ip';$('#fi').click()};$('#addOt').onclick=()=>{role='other';$('#fi').click()};
+$('#fi').onchange=e=>{files([...e.target.files],role);e.target.value=''};
+$('#addUrl').onclick=async()=>{const u=prompt('URL GeoJSON (harus mengizinkan CORS):');if(!u)return;try{const g=await(await fetch(u)).json();zoomTo(addLayer(u.split('/').pop().replace(/\.\w+$/,''),g));render()}catch(e){toast('Gagal memuat URL: '+e.message)}};
+const dz=$('#map');['dragover','dragenter'].forEach(n=>dz.addEventListener(n,e=>{e.preventDefault();$('#drop').style.display='flex'}));
+['dragleave','drop'].forEach(n=>dz.addEventListener(n,e=>{e.preventDefault();$('#drop').style.display='none'}));
+dz.addEventListener('drop',e=>files([...e.dataTransfer.files],'other'));
+/* ---------- proyek ---------- */
+function dl(n,txt){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt]));a.download=n;a.click()}
+$('#exp').onclick=()=>dl('proyek-webgis-ip.json',JSON.stringify(snap()));
+$('#imp').onclick=()=>$('#fp').click();
+$('#fp').onchange=async e=>{try{load(JSON.parse(await e.target.files[0].text()));toast('Proyek dimuat')}catch(x){toast('File proyek tidak valid')}e.target.value=''};
+$('#rst').onclick=async()=>{if(!confirm('Hapus semua layer dan simpanan lokal?'))return;const d=await db;d&&d.transaction('s','readwrite').objectStore('s').clear();location.reload()};
+$('#tog').onclick=()=>{$('#side').classList.toggle('hide');setTimeout(()=>map.invalidateSize(),300)};
+$('#lz').oninput=zl;function zl(){$('#map').classList.toggle('nolbl',map.getZoom()<+$('#lz').value);save()}map.on('zoomend',zl);
+map.on('mousemove',e=>$('#coord').textContent=e.latlng.lat.toFixed(5)+', '+e.latlng.lng.toFixed(5));
+function load(s){layers.forEach(l=>l.lf&&map.removeLayer(l.lf));layers=[];uid=0;
+ [...s.layers].reverse().forEach(r=>{const l=addLayer(r.name,r.data,r.role,{style:r.style,label:r.label,visible:r.visible});});
+ setBase(s.base||'voy');if(s.lz)$('#lz').value=s.lz;s.view&&map.setView([s.view[0],s.view[1]],s.view[2]);zl();render()}
+/* ---------- contoh data awal ---------- */
+const P=(a,m,p,h,c)=>({type:'Feature',properties:{mitra:a,program:m,provinsi:p,luas_ha:h,status:c},geometry:{type:'Polygon',coordinates:[c==='x'?[]:[]]}});
+const R=(x,y,w,h)=>[[[x,y],[x+w,y],[x+w,y+h*.8],[x+w*.6,y+h],[x,y+h*.7],[x,y]]];
+const DEMO={type:'FeatureCollection',features:[
+ ['Yayasan Rimba Lestari','Restorasi gambut','Kalimantan Tengah',48200,'Aktif',113.2,-2.9,1.4,1.1],
+ ['Konsorsium Sawit Lestari','Perhutanan sosial','Sumatera Selatan',23750,'Aktif',104.0,-3.6,1.2,.9],
+ ['Papua Hijau Foundation','Konservasi adat','Papua',61400,'Perencanaan',138.6,-4.3,1.8,1.2],
+ ['Wallacea Initiative','Mangrove & pesisir','Sulawesi Tenggara',9300,'Selesai',122.1,-4.2,.9,.8]
+].map(a=>({type:'Feature',properties:{mitra:a[0],program:a[1],provinsi:a[2],luas_ha:a[3],status:a[4]},geometry:{type:'Polygon',coordinates:R(a[5],a[6],a[7],a[8])}}))};
+async function defaults(){
+ try{const g=await(await fetch(PROV)).json();const l=addLayer('Batas Administrasi Provinsi',g,'other',{style:{mode:'single',fill:'#ffffff',line:'#3d5a80',op:0,w:1.2,field:'',cats:{}},label:{on:true,field:'',size:10,color:'#ffffff'}});l.label.field=guess(l);labels(l)}
+ catch(e){toast('Batas provinsi gagal dimuat (cek koneksi). Anda bisa mengunggah shapefile/GeoJSON sendiri.')}
+ const d=addLayer('Contoh Area Implementing Partner (hapus jika tidak perlu)',DEMO,'ip',{style:{mode:'cat',fill:'#f0a202',line:'#0e2a26',op:.55,w:2,field:'mitra',cats:{}},label:{on:true,field:'mitra',size:12,color:'#ffffff'}});
+ genCats(d);d.lf.setStyle(f=>fstyle(d,f));render()}
+(async()=>{setBase('voy');const s=await idbGet('p');s&&s.layers&&s.layers.length?load(s):await defaults();render();zl()})();
+</script>
+</body>
+</html>
